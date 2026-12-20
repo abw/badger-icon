@@ -1,6 +1,6 @@
 {
   "name": "@abw/badger-icon",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "SVG Icon rendering for React",
   "type": "module",
   "files": [
