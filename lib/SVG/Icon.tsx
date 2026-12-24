@@ -1,9 +1,10 @@
-import Body from './Body.jsx'
-import Transform from './Transform.jsx'
-import { reactifty } from '../utils/reactify.js'
-import { DEFAULT_ICON_HEIGHT, DEFAULT_ICON_WIDTH } from '../constants.js'
-import { IconStyle, SVGIconProps } from '../types.js'
-import { CSSProperties } from 'react'
+import { Body } from './Body.js'
+import { Transform } from './Transform.js'
+import { reactifyStyle } from '../utils/reactify.js'
+import { accessibleProps } from '../utils/accessible.js'
+import { classes } from '../utils/classes.js'
+import { DEFAULT_ICON_HEIGHT, DEFAULT_ICON_WIDTH, FIXED_WIDTH } from '../constants.js'
+import type { SVGIconProps } from '../types.js'
 
 export const SVGIcon = ({
   onClick,
@@ -13,28 +14,38 @@ export const SVGIcon = ({
   height=DEFAULT_ICON_HEIGHT,
   style,
   transform,
-  className='',
-  // fill='currentColor'
-  ...rest
-} : SVGIconProps) =>
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    role="img" aria-hidden="true" focusable="false"
-    viewBox={`${minx} ${miny} ${width} ${height}`}
-    className={`${className} icon`}
-    style={reactifty(style as IconStyle) as CSSProperties}
-    onClick={onClick}
-  >
-    { transform
-      ? <Transform
-          width={width}
-          height={height}
-          transform={transform}
-        >
-          <Body {...rest}/>
-        </Transform>
-      : <Body {...rest}/>
-    }
-  </svg>
+  className,
+  fixedWidth,
+  title,
+  'aria-label': label,
+  'aria-labelledby': labelledBy,
+  ...props
+}: SVGIconProps) => {
+  const frame = { minx, miny, width, height }
+  const body  = <Body {...props} frame={frame}/>
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      role="img"
+      {...accessibleProps({ title, label, labelledBy })}
+      focusable="false"
+      viewBox={`${minx} ${miny} ${width} ${height}`}
+      className={classes(className, 'icon', { [FIXED_WIDTH]: fixedWidth })}
+      style={reactifyStyle(style)}
+      onClick={onClick}
+    >
+      { Boolean(title) && <title>{title}</title> }
+      { transform
+        ? <Transform
+            {...frame}
+            transform={transform}
+          >
+            {body}
+          </Transform>
+        : body
+      }
+    </svg>
+  )
+}
 
 export default SVGIcon

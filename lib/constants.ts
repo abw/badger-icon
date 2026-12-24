@@ -15,3 +15,5 @@ export const SPLIT_DASH = /-(?!\d)/
 export const CURRENT_COLOR = 'currentColor'
 export const DEFAULT_ICON_WIDTH  = 512
 export const DEFAULT_ICON_HEIGHT = 512
+export const DEFAULT_FALLBACK = 'missing'
+export const FIXED_WIDTH = 'fixed-width'

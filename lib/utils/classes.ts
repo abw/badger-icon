@@ -1,11 +1,13 @@
 import { hasValue, isObject } from '@abw/badger-utils'
+import type { Nothing } from '../types.js'
 
-export type ClassesItem = string | object | null | undefined | Array<ClassesItem>
+export type ClassesItem = string | object | Nothing | ClassesItem[]
 export type ClassesItems = ClassesItem[]
 
-export const joinClasses = (classes: Array<string|null>)  =>
+export const joinClasses = (classes: Array<string|Nothing>) =>
   classes
     .filter(hasValue)
+    .filter( name => name.length )
     .join(' ')
 
 export const setKeys = (props: object) =>
@@ -13,12 +15,11 @@ export const setKeys = (props: object) =>
     .filter( ([ , value]) => value )
     .map( ([key]) => key )
 
-
-export const classes = (...inputs: ClassesItems) => joinClasses(
+export const classes = (...inputs: ClassesItems): string => joinClasses(
   inputs.flatMap(
     input =>
       isObject(input)
-        ? setKeys(input as object)
-        : input as string | null
+        ? setKeys(input)
+        : input as string | Nothing
   )
 )

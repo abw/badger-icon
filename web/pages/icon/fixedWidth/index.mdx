@@ -1,0 +1,21 @@
+import FixedWidth    from './_examples/FixedWidth.jsx'
+import FixedWidthSrc from './_examples/FixedWidth.jsx?raw'
+import { Example, Link } from '@abw/badger-website'
+
+# Icon
+
+## `fixedWidth`
+
+Icons are 1em high and the width depends on the shape of the view box.  Add
+the `fixedWidth` property to make them all the same width, so that they line up
+in a list or menu, for example.  Wider icons are scaled down to fit.
+
+The width is `1em` by default.  You can set the `--icon-fixed-width` CSS
+variable to change it.
+
+<Example
+  Component={FixedWidth}
+  code={FixedWidthSrc}
+  undent={4}
+  expand
+/>

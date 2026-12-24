@@ -1,16 +1,18 @@
-import { Circle   } from './Circle'
-import { Ellipse  } from './Ellipse'
-import { Line     } from './Line'
-import { Path     } from './Path'
-import { Polygon  } from './Polygon'
-import { Polyline } from './Polyline'
-import { Rect     } from './Rect'
-import { SVG      } from './SVG'
-import { Array    } from './Array'
-import { fail, isArray, isObject, isString } from '@abw/badger-utils'
-import { BodyObject, BodyProp, PropsObject, SVGElement } from '../types'
+import { Circle    } from './Circle.js'
+import { Ellipse   } from './Ellipse.js'
+import { Line      } from './Line.js'
+import { Path      } from './Path.js'
+import { Polygon   } from './Polygon.js'
+import { Polyline  } from './Polyline.js'
+import { Rect      } from './Rect.js'
+import { SVG       } from './SVG.js'
+import { Array     } from './Array.js'
+import { Transform } from './Transform.js'
+import { ARRAY, DEFAULT_ICON_HEIGHT, DEFAULT_ICON_WIDTH } from '../constants.js'
+import { fail, isObject, isString } from '@abw/badger-utils'
+import type { IconBody, IconFrame, PropsObject, SVGElementComponent, TransformObject } from '../types.js'
 
-const elements: { [key: string]: SVGElement } = {
+const elements: { [key: string]: SVGElementComponent } = {
   array:    Array,
   circle:   Circle,
   ellipse:  Ellipse,
@@ -22,32 +24,57 @@ const elements: { [key: string]: SVGElement } = {
   svg:      SVG,
 }
 
-export const Body = (props: PropsObject) => {
-  const { path, body }: {
-    path?: string,
-    body?: BodyProp
-  } = props
+const defaultFrame: IconFrame = {
+  width:  DEFAULT_ICON_WIDTH,
+  height: DEFAULT_ICON_HEIGHT
+}
 
+export type BodyProps = PropsObject & {
+  path?: string,
+  body?: IconBody | string,   // a string is raw SVG markup
+  frame?: IconFrame           // viewBox dimensions, used to apply transforms
+}
+
+export const Body = ({
+  path,
+  body,
+  frame=defaultFrame,
+  ...props
+}: BodyProps) => {
   if (path) {
-    return <Path d={path} {...props}/>
+    return <Path {...props} d={path}/>
+  }
+  if (isString(body)) {
+    return <SVG svg={body}/>
+  }
+  if (! isObject(body)) {
+    fail(`Don't know how to handle body: ${body}`)
   }
 
-  if (isString(body)) {
-    return <g dangerouslySetInnerHTML={{ __html: body as string }}/>
+  const { element, transform, ...attrs } = body
+  const Element = elements[element]
+  if (! Element) {
+    fail(`Invalid element type: ${element} => `, JSON.stringify(body))
   }
-  if (isObject(body)) {
-    const { element, ...rest } = body as BodyObject
-    const Element = elements[element]
-      || fail(`Invalid element type: ${element} => `, JSON.stringify(body))
-    return <Element {...rest}/>
+
+  // only an array needs the frame, to pass on to the elements it contains
+  if (element === ARRAY) {
+    attrs.frame = frame
   }
-  if (isArray(body)) {
-    return (body as BodyProp[]).map(
-      (b, n) => <Body key={n} body={b}/>
-    )
-  }
-  fail(`Don't know how to handle body: ${body}`)
+
+  // A transform generated from modifiers is an object, but it's also possible
+  // for an element to have a regular SVG transform attribute, e.g. rotate(45)
+  return isObject(transform)
+    ? <Transform
+        {...frame}
+        transform={transform as TransformObject}
+      >
+        <Element {...attrs}/>
+      </Transform>
+    : <Element
+        {...attrs}
+        transform={transform}
+      />
 }
 
 export default Body
-

@@ -1,5 +1,5 @@
-import { reactProps } from '../utils/reactify'
-import { PropsObject } from '../types'
+import { reactProps } from '../utils/reactify.js'
+import type { PropsObject } from '../types.js'
 
 export const Line = (props: PropsObject) =>
-  <line  {...reactProps(props) as React.SVGProps<SVGLineElement>}/>
+  <line {...reactProps<SVGLineElement>(props)}/>

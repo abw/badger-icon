@@ -5,6 +5,10 @@ $brand-color: 'orange';
 
 @import "@abw/badger-website/styles/badger-website.scss";
 
+// Use the current version of the icon styles rather than whatever version was
+// installed with badger-website
+@import "../../styles/badger-icon.scss";
+
 // Load the site-specific styles
 // @import "config/all.scss";
 // @import "modules/all.scss";

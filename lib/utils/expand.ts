@@ -1,5 +1,5 @@
-import { isArray, splitList } from '@abw/badger-utils'
-import { ExpandedPath, StringPropsObject } from '../types'
+import { splitList } from '@abw/badger-utils'
+import type { ExpandedPath, StringPropsObject } from '../types.js'
 
 /**
  * Split a string of the form `"type:path"` into an object containing the
@@ -11,7 +11,7 @@ import { ExpandedPath, StringPropsObject } from '../types'
  */
 
 export function expandPath(path: string): ExpandedPath {
-  const match = path.match(/^(.*?):(.*)/)
+  const match = path.match(/^(.*?):(.*)/s)
   return match
     ? { path: match[2], type: match[1] }
     : { path }
@@ -21,26 +21,19 @@ export function expandPath(path: string): ExpandedPath {
  * Expands a string containing multiple SVG coordinates and assigns them to
  * an object using the `names` passed as an argument.  The `name` can be an
  * array of keys or a string containing whitespace delimited keys.
-
+ *
  * @example
  * expandPoints('10 20 30', 'a b c')   // => { a: 10, b: 20, c: 30 }
  */
 export function expandPoints(
   string: string,
-  names : string | string[]
+  names: string | string[]
 ): StringPropsObject {
-  const params = isArray(names)
-    ? [...names as string[]]
-    : splitList(names as string)
-  const points = splitList(string)
-  return points.reduce(
-    (object: StringPropsObject, point) => {
-      if (params.length) {
-        const param = params.shift() as string
-        object[param] = point as string
-      }
-      return object
-    },
-    { } as StringPropsObject
+  const params = splitList(names)
+  const points = splitList(string).filter( point => point.length )
+  return Object.fromEntries(
+    points
+      .slice(0, params.length)
+      .map( (point, n) => [params[n], point] )
   )
 }

@@ -1,54 +1,34 @@
-import { isString } from '@abw/badger-utils'
-import { parseAttrs } from './attrs'
-import { transformData } from './transform'
-import { applyModifiers } from './modifiers'
-import { expandPath } from './expand'
-import {
-  DEFAULT_ICON_WIDTH, DEFAULT_ICON_HEIGHT, FILL, SPLIT_DASH
-} from '../constants.js'
-import { TransformObject } from '../types'
+import { definedProps } from './functions.js'
+import { expandPath } from './expand.js'
+import { iconBodyType } from './body.js'
+import { iconPresentation } from './presentation.js'
+import { DEFAULT_ICON_WIDTH, DEFAULT_ICON_HEIGHT, FILL } from '../constants.js'
+import type { IconProps, SVGIconProps } from '../types.js'
+
+/**
+ * Prepare the properties for an icon that is defined by a `path` or `body`
+ * property, rather than by the name of an icon in a library.
+ */
 
 export const prepareIconProps = ({
   size,
-  ...icon
-}: { size?: number, [key: string]: unknown }) => {
-  icon.width  ??= size || DEFAULT_ICON_WIDTH
-  icon.height ??= size || DEFAULT_ICON_HEIGHT
-
-  if (icon.path) {
-    Object.assign(icon, expandPath(icon.path as string))
+  body,
+  ...props
+}: Omit<IconProps, 'name'>): SVGIconProps => {
+  const { type=FILL, style, transform, ...icon } = {
+    width:  size || DEFAULT_ICON_WIDTH,
+    height: size || DEFAULT_ICON_HEIGHT,
+    ...definedProps(props),
+    // the path can have a type prefix, e.g. line:M1,2L3,4
+    ...(props.path ? expandPath(props.path) : { })
   }
-
-  // hmmm... this overwrites any style parameters
-  let styleProps
-
-  if (icon.style) {
-    if (isString(icon.style)) {
-      styleProps = parseAttrs(icon.style)
-      icon.style = { }
-    }
-    else {
-      styleProps = { ...icon.style }
-    }
+  return {
+    ...icon,
+    ...(body ? { body: iconBodyType(body) } : { }),
+    ...iconPresentation({
+      type,
+      styles:     [style],
+      transforms: [transform]
+    })
   }
-
-  applyModifiers(
-    icon,
-    icon.type
-      ? (icon.type as string).split(SPLIT_DASH).filter( (d: string) => d.length )
-      : FILL
-  )
-  delete icon.type
-
-  if (icon.style && styleProps) {
-    Object.assign(icon.style, styleProps)
-  }
-
-  // expand any transform defined in the icon data
-  if (icon.transform) {
-    icon.transform = transformData(icon.transform as string | TransformObject)
-  }
-
-  return icon
 }
-

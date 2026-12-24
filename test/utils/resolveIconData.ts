@@ -237,7 +237,7 @@ test(
     },
     style: {
       fill: 'red',
-      'stroke-width': '99'
+      strokeWidth: '99'
     }
   })
 )
@@ -256,7 +256,7 @@ test(
     },
     style: {
       fill: 'blue',
-      'stroke-width': 24
+      strokeWidth: 24
     }
   })
 )
@@ -275,7 +275,7 @@ test(
     },
     style: {
       fill: 'currentColor',
-      'stroke-width': '24'
+      strokeWidth: '24'
     }
   })
 )
@@ -294,7 +294,7 @@ test(
     },
     style: {
       fill: 'currentColor',
-      'stroke-width': 24
+      strokeWidth: 24
     }
   })
 )
@@ -313,8 +313,8 @@ test(
     },
     style: {
       fill: 'orange',
-      'stroke-width': 24,
-      'stroke-linecap': 'butt'
+      strokeWidth: 24,
+      strokeLinecap: 'butt'
     }
   })
 )
@@ -333,7 +333,7 @@ test(
     },
     style: {
       fill: 'blue',
-      'stroke-width': 24,
+      strokeWidth: 24,
     }
   })
 )
@@ -352,7 +352,7 @@ test(
     },
     style: {
       fill: 'red',
-      'stroke-width': '4'
+      strokeWidth: '4'
     }
   })
 )

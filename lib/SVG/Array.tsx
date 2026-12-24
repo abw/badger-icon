@@ -1,14 +1,20 @@
-import Body from './Body'
-import { reactProps } from '../utils/reactify'
-import { BodyProp, PropsObject } from '../types'
+import { Body } from './Body.js'
+import { reactProps } from '../utils/reactify.js'
+import type { IconBody, IconFrame, PropsObject } from '../types.js'
 
-export const Array = (props: PropsObject) => {
-  const { items, ...rest }: { items?: BodyProp, [key: string]: unknown } = props
-  return (
-    <g  {...reactProps(rest) as React.SVGProps<SVGGElement>}>
-      { (items as BodyProp[]).map(
-        (b: BodyProp, n: number) => <Body key={n} body={b}/>
-      )}
-    </g>
-  )
+export type ArrayProps = PropsObject & {
+  items?: IconBody[],
+  frame?: IconFrame
 }
+
+export const Array = ({ items=[], frame, ...props }: ArrayProps) =>
+  <g {...reactProps<SVGGElement>(props)}>
+    { items.map(
+      (body, n) =>
+        <Body
+          key={n}
+          body={body}
+          frame={frame}
+        />
+    )}
+  </g>

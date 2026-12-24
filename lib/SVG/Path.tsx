@@ -1,5 +1,5 @@
-import { reactProps } from '../utils/reactify'
-import { PropsObject } from '../types'
+import { reactProps } from '../utils/reactify.js'
+import type { PropsObject } from '../types.js'
 
 export const Path = (props: PropsObject) =>
-  <path  {...reactProps(props) as React.SVGProps<SVGPathElement>}/>
+  <path {...reactProps<SVGPathElement>(props)}/>

@@ -82,7 +82,7 @@ it(
     )
     expect(icon).toHaveAttribute(
       'style',
-      expect.stringMatching('fill: currentColor;')
+      expect.stringMatching(/fill: currentcolor;/i)
     )
     expect(path).toHaveAttribute(
       'd',

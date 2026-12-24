@@ -23,7 +23,7 @@ it(
     )
     expect(icon).toHaveAttribute(
       'style',
-      expect.stringMatching('fill: currentColor')
+      expect.stringMatching(/fill: currentcolor/i)
     )
   }
 )
@@ -47,7 +47,7 @@ it(
     )
     expect(icon).toHaveAttribute(
       'style',
-      expect.stringMatching('fill: currentColor')
+      expect.stringMatching(/fill: currentcolor/i)
     )
   }
 )

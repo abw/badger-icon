@@ -1,54 +1,51 @@
 import js from '@eslint/js'
 import globals from 'globals'
 import reactHooks from 'eslint-plugin-react-hooks'
-// import reactRefresh from 'eslint-plugin-react-refresh'
+import { defineConfig, globalIgnores } from 'eslint/config'
 import tseslint from 'typescript-eslint'
 
-export default tseslint.config(
+export default defineConfig(
+  globalIgnores(['dist', 'docs', 'coverage', 'tmp']),
   {
-    ignores: ['dist'],
-  },
-  {
-    extends: [js.configs.recommended, ...tseslint.configs.recommended],
-    files: ['lib/**/*.{js,jsx,ts,tsx}'],
+    files: ['{lib,test}/**/*.{js,jsx,ts,tsx}'],
+    extends: [
+      js.configs.recommended,
+      tseslint.configs.recommended,
+      reactHooks.configs.flat.recommended,
+    ],
     languageOptions: {
-      ecmaVersion: 2020,
       globals: globals.browser,
     },
-    plugins: {
-      'react-hooks': reactHooks,
-      // 'react-refresh': reactRefresh,
-    },
     rules: {
-      ...reactHooks.configs.recommended.rules,
-      //'react-refresh/only-export-components': [
-      //  'warn',
-      //  { allowConstantExport: true },
-      //],
-      "indent": [
-        "error",
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        {
+          'ignoreRestSiblings': true
+        }
+      ],
+      'indent': [
+        'error',
         2,
         {
-          "offsetTernaryExpressions": true,
-          "SwitchCase": 1
+          'offsetTernaryExpressions': true,
+          'SwitchCase': 1
         }
       ],
-      "linebreak-style": [
-        "error",
-        "unix"
+      'linebreak-style': [
+        'error',
+        'unix'
       ],
-      "quotes": [
-        "warn",
-        "single",
+      'quotes': [
+        'warn',
+        'single',
         {
-          "avoidEscape": true,
-          "allowTemplateLiterals": true
+          'avoidEscape': true,
+          'allowTemplateLiterals': true
         }
       ],
-      "react/prop-types": 0,
-      "semi": [
-        "error",
-        "never"
+      'semi': [
+        'error',
+        'never'
       ]
     },
   },

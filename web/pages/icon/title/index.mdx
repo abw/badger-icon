@@ -1,0 +1,21 @@
+import Title    from './_examples/Title.jsx'
+import TitleSrc from './_examples/Title.jsx?raw'
+import { Example, Link } from '@abw/badger-website'
+
+# Icon
+
+## `title`
+
+Icons are hidden from screen readers by default, on the basis that they're
+usually decorative or next to some text that says the same thing.
+
+If an icon is used by itself then add a `title` to describe it.  It will be
+announced by screen readers and displayed as a tooltip.  Use `aria-label` or
+`aria-labelledby` instead if you don't want the tooltip.
+
+<Example
+  Component={Title}
+  code={TitleSrc}
+  undent={4}
+  expand
+/>

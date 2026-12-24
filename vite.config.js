@@ -1,28 +1,26 @@
-import { defineConfig } from 'vite'
-import jsconfigPaths    from 'vite-jsconfig-paths'
-import svgr             from 'vite-plugin-svgr'
+import { defineConfig } from 'vitest/config'
 import react            from '@vitejs/plugin-react'
-import define           from  './vite.defs.js'
 import copy             from 'rollup-plugin-copy'
 import dts              from 'vite-plugin-dts'
-
-const NAME   = `badger-icon`
-const MODULE = `abw/${NAME}`
+import aliases          from './aliases.js'
 
 export default defineConfig({
+  resolve: {
+    alias: aliases
+  },
   plugins: [
     react(),
-    svgr(),
-    jsconfigPaths(),
-    dts()
+    dts({
+      tsconfigPath: './tsconfig.json',
+      include: ['lib'],
+    })
   ],
-  define,
   test: {
     environment: 'jsdom',
     globals: true,
     setupFiles: './test/setup.js',
-    include: ['test/**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
-    exclude: ['test/setup.js', 'test/lib', 'test/old'],
+    include: ['test/**/*.{js,jsx,ts,tsx}'],
+    exclude: ['test/setup.js', 'test/types'],
     coverage: {
       include: ['lib/**/*']
     }
@@ -32,10 +30,16 @@ export default defineConfig({
     sourcemap: false,
     lib: {
       entry: 'lib/index.ts',
-      name: MODULE,
-      fileName: NAME,
+      // name of the global variable for the UMD build
+      name: 'BadgerIcon',
+      fileName: 'badger-icon',
     },
-    rollupOptions: {
+    rolldownOptions: {
+      // NOTE: @abw/react-one-louder is deliberately bundled.  It holds the
+      // React context for the Theme that we export.  If it was external then
+      // that context would be shared with any other library that uses it (e.g.
+      // badger-react-ui, which wraps our Icon in its own themed Icon) and the
+      // theme for an Icon would be applied twice.
       external: [
         'react',
         'react-dom',
@@ -43,9 +47,9 @@ export default defineConfig({
       ],
       output: {
         globals: {
-          'react': 'react',
+          'react': 'React',
           'react-dom': 'ReactDOM',
-          'react/jsx-runtime': 'react/jsx-runtime'
+          'react/jsx-runtime': 'ReactJSXRuntime'
         },
       },
       plugins: [

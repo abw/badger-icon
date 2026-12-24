@@ -269,7 +269,7 @@ test(
 test(
   'transformData() should accept a target',
   () => {
-    let one = transformData(
+    const one = transformData(
       'left:10;up:1;flipX;shrink=2;rotate=90'
     )
     expect(one).toEqual({
@@ -304,7 +304,7 @@ test(
 test(
   'transformData() should accumulate flip and rotate',
   () => {
-    let one = transformData(
+    const one = transformData(
       'flipX;rotate=90'
     )
     expect(one).toEqual({

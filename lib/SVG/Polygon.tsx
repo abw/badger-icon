@@ -1,5 +1,5 @@
-import { reactProps } from '../utils/reactify'
-import { PropsObject } from '../types'
+import { reactProps } from '../utils/reactify.js'
+import type { PropsObject } from '../types.js'
 
 export const Polygon = (props: PropsObject) =>
-  <polygon  {...reactProps(props) as React.SVGProps<SVGPolygonElement>}/>
+  <polygon {...reactProps<SVGPolygonElement>(props)}/>

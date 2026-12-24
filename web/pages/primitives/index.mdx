@@ -72,9 +72,10 @@ attributes supported by the element.
   expand
 />
 
-Each element in the array can define its own style `modifiers`.  Note that
-we currently only support style modifiers (e.g. `thin`, `square`, `opacity`, etc)
-and not any of the transformation modifiers (e.g. `flip`, `rotate`, etc).
+Each element in the array can define its own `modifiers`.  These can be style
+modifiers (e.g. `thin`, `square`, `opacity`, etc) or transformation modifiers
+(e.g. `flip`, `rotate`, etc).  Transformations are relative to the centre of
+the icon.
 
 <Example
   Component={Modifiers}

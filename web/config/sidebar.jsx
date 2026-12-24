@@ -52,6 +52,18 @@ export const IconMenu = {
       to: '/icon/transform',
       code: 'transform',
     },
+    {
+      to: '/icon/title',
+      code: 'title',
+    },
+    {
+      to: '/icon/fixedWidth',
+      code: 'fixedWidth',
+    },
+    {
+      to: '/icon/fallback',
+      code: 'fallback',
+    },
   ]
 }
 

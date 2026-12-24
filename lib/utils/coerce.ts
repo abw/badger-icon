@@ -1,11 +1,11 @@
-import { isString } from '@abw/badger-utils'
+import type { ModifierValue } from '../types.js'
 
-export const asFloat = (n: string | number): number =>
-  isString(n)
-    ? parseFloat(n as string)
-    : (n as number)
+export const asFloat = (n: ModifierValue): number =>
+  typeof n === 'string'
+    ? parseFloat(n)
+    : Number(n)
 
-export const asInt = (n: string | number): number =>
-  isString(n)
-    ? parseInt(n as string)
-    : (n as number)
+export const asInt = (n: ModifierValue): number =>
+  typeof n === 'string'
+    ? parseInt(n, 10)
+    : Number(n)

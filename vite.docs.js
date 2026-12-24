@@ -1,18 +1,32 @@
 import { defineConfig } from 'vite'
-import jsconfigPaths    from 'vite-jsconfig-paths'
 import svgr             from 'vite-plugin-svgr'
 import react            from '@vitejs/plugin-react'
 import mdx              from '@mdx-js/rollup'
 import rehypeCodeProps  from 'rehype-mdx-code-props'
-import define           from  './vite.defs.js'
+import define           from './vite.defs.js'
+import aliases          from './aliases.js'
 import fs               from 'node:fs'
 
-const https = {
-  key:  fs.readFileSync('etc/certs/badger-icon.local.wardley.org-key.pem'),
-  cert: fs.readFileSync('etc/certs/badger-icon.local.wardley.org.pem'),
-}
+const HOST = 'badger-icon.local.wardley.org'
+const KEY  = `etc/certs/${HOST}-key.pem`
+const CERT = `etc/certs/${HOST}.pem`
+
+// The certificates aren't in git.  If they haven't been created (see the
+// README) then the development server falls back to http://localhost
+const server = fs.existsSync(KEY) && fs.existsSync(CERT)
+  ? {
+    host: HOST,
+    https: {
+      key:  fs.readFileSync(KEY),
+      cert: fs.readFileSync(CERT),
+    }
+  }
+  : { }
 
 export default defineConfig({
+  resolve: {
+    alias: aliases
+  },
   plugins: [
     {
       enforce: 'pre',
@@ -23,7 +37,6 @@ export default defineConfig({
     },
     react(),
     svgr(),
-    jsconfigPaths({ root: '../' })
   ],
   define,
   root: 'web',
@@ -34,8 +47,7 @@ export default defineConfig({
     outDir: '../docs'
   },
   server: {
-    host: 'badger-icon.local.wardley.org',
     port: 3013,
-    https
+    ...server
   }
 })

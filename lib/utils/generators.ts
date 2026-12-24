@@ -1,5 +1,5 @@
 import { expandPoints } from './expand.js'
-import { BodyGenerators, IconBody } from '../types.js'
+import type { BodyGenerators, IconBody } from '../types.js'
 import {
   PATH, POLYLINE, POLYGON, SVG, ARRAY, CIRCLE, ELLIPSE, LINE, RECT,
 } from '../constants.js'
@@ -48,9 +48,9 @@ export const iconBodyGenerators: BodyGenerators = {
  * Generate the icon body data for an `element` type using the compressed
  * `data` string.
  * @example
- * generateBody('path', 'M1,2L3,4)
+ * generateBody('path', 'M1,2L3,4')
  *   // => { element: 'path', d: 'M1,2L3,4'}
- * generateBody('circle', '10 20 30)
+ * generateBody('circle', '10 20 30')
  *   // => { element: 'circle', cx: '10', cy: '20', r: '30' }
  */
 
@@ -62,4 +62,3 @@ export function generateBody(
     || fail(`Invalid icon data element: ${element}`)
   return generator(data)
 }
-

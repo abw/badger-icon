@@ -1,12 +1,12 @@
-import { reactProps } from '../utils/reactify'
-import { PropsObject } from '../types'
+import { reactProps } from '../utils/reactify.js'
+import type { PropsObject } from '../types.js'
 
-export const SVG = (props: PropsObject) => {
-  const { svg, ...rest }: { svg?: string, [key: string]: unknown } = props
-  return (
-    <g
-      dangerouslySetInnerHTML={{ __html: svg as string }}
-      {...reactProps(rest) as React.SVGProps<SVGGElement>}
-    />
-  )
+export type SVGProps = PropsObject & {
+  svg?: string      // raw SVG markup
 }
+
+export const SVG = ({ svg='', ...props }: SVGProps) =>
+  <g
+    {...reactProps<SVGGElement>(props)}
+    dangerouslySetInnerHTML={{ __html: svg }}
+  />

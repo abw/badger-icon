@@ -1,7 +1,9 @@
 import { fail, isString } from '@abw/badger-utils'
 import { parseAttrs } from './attrs.js'
-import { CURRENT_COLOR } from '../constants.js'
-import { StyleFunctions, StyleProps, StylePropsTable } from '../types'
+import { CURRENT_COLOR, NONE } from '../constants.js'
+import type {
+  ModifierValue, StyleFunction, StyleFunctions, StyleProps, StylePropsTable
+} from '../types.js'
 
 // NOTE: A percentage value for stroke-width is always computed as a
 // percentage of the normalized viewBox diagonal length.  The values
@@ -14,31 +16,20 @@ import { StyleFunctions, StyleProps, StylePropsTable } from '../types'
 const baseWidth     = 4.42
 const widthMultiple = (n: number) => `${baseWidth * n}%`
 
-export const nullStyle: StyleProps = {
-  // fill:               'currentColor',
-  // stroke:             'currentColor',
-  /*
-  strokeWidth:        widthMultiple(2),
-  strokeLinecap:      'round',
-  strokeLinejoin:     'round',
-  strokeMiterlimit:   '1.5'
-  */
-}
-
-// export type StylePropFunction =
+export const nullStyle: StyleProps = { }
 
 export const styles: StylePropsTable = {
   outline: {
-    fill:   'none',
-    stroke: 'currentColor',
+    fill:   NONE,
+    stroke: CURRENT_COLOR,
     strokeWidth: widthMultiple(2),
     strokeLinecap: 'round',
     strokeLinejoin: 'round',
     strokeMiterlimit: '1.5'
   },
   solid: {
-    fill:   'currentColor',
-    stroke: 'none',
+    fill:   CURRENT_COLOR,
+    stroke: NONE,
   },
   round: {
     strokeLinecap: 'round',
@@ -81,71 +72,78 @@ export const styles: StylePropsTable = {
 }
 styles.line = styles.outline
 
+// Style functions that set a color, defaulting to the current color
+const setColor = (name: string): StyleFunction =>
+  (style, color) => {
+    style[name] = color === true
+      ? CURRENT_COLOR
+      : String(color)
+  }
+
+// Style functions that set a property to whatever value is specified.  They
+// have no effect without one.
+const setValue = (name: string): StyleFunction =>
+  (style, value) => {
+    if (value !== true) {
+      style[name] = String(value)
+    }
+  }
+
+const setStrokeWidth: StyleFunction = (style, value) => {
+  if (value === true) {
+    fail('A value is required for strokewidth, e.g. strokewidth=2')
+  }
+  const width = String(value)
+  style.strokeWidth = width.match(/^[\d.]+$/)
+    ? widthMultiple(parseFloat(width))
+    : width
+}
+
 export const styleFunctions: StyleFunctions = {
-  ...Object.entries(styles).reduce(
-    (fns, [name, styles]) => {
-      fns[name] = (style: StyleProps) => Object.assign(style, styles)
-      return fns
-    },
-    { } as StyleFunctions
+  // functions to apply each of the styles defined above
+  ...Object.fromEntries(
+    Object.entries(styles).map(
+      ([name, props]): [string, StyleFunction] => [
+        name,
+        style => { Object.assign(style, props) }
+      ]
+    )
   ),
 
-  fill: (style: StyleProps, color: boolean | string) =>
-    style.fill = color === true ? CURRENT_COLOR : color as string,
-
-  stroke: (style: StyleProps, color: boolean | string) =>
-    style.stroke = color === true ? CURRENT_COLOR : color as string,
-
-  nofill: (style: StyleProps) =>
-    delete style.fill,
-
-  nostroke: (style: StyleProps) =>
-    delete style.stroke,
-
-  strokewidth: (style: StyleProps, width: string) =>
-    style.strokeWidth = width.match(/^[\d.]+$/)
-      ? widthMultiple(parseFloat(width))
-      : width,
-
-  opacity: (style: StyleProps, opacity: string) =>
-    style.opacity = opacity,
-
-  fillopacity: (style: StyleProps, opacity: string) =>
-    style.fillOpacity = opacity,
-
-  strokeopacity: (style: StyleProps, opacity: string) =>
-    style.strokeOpacity = opacity,
-
-  dasharray: (style: StyleProps, array: string | number[]) =>
-    style.strokeDasharray = array,
-
-  drawlength: (style: StyleProps, length: string) =>
-    style['--draw-length'] = length,
-
-  drawtime: (style: StyleProps, time: string) =>
-    style['--draw-time'] = time,
-
-  filltime: (style: StyleProps, time: string) =>
-    style['--fill-time'] = time,
+  fill:          setColor('fill'),
+  stroke:        setColor('stroke'),
+  nofill:        style => { delete style.fill },
+  nostroke:      style => { delete style.stroke },
+  strokewidth:   setStrokeWidth,
+  opacity:       setValue('opacity'),
+  fillopacity:   setValue('fillOpacity'),
+  strokeopacity: setValue('strokeOpacity'),
+  dasharray:     setValue('strokeDasharray'),
+  drawlength:    setValue('--draw-length'),
+  drawtime:      setValue('--draw-time'),
+  filltime:      setValue('--fill-time'),
 }
+
+/**
+ * Apply the style modifiers in a string or object to the `target`.
+ * @example
+ * styleData('stroke:red;thin')
+ *   // => { stroke: 'red', strokeWidth: '6.63%' }
+ */
 
 export function styleData(
-  style: StyleProps | string,
+  style: string | object,
   target: StyleProps = { ...nullStyle }
-) {
+): StyleProps {
   const attrs = isString(style)
-    ? parseAttrs(style as string)
+    ? parseAttrs(style)
     : (style || { })
 
-  return Object.entries(attrs).reduce(
-    (style, [name, value]) => {
-      const lcname = name.toLowerCase()
-      const styler = styleFunctions[lcname]
-        || fail(`Invalid style: ${lcname}`)
-      styler(style, value)
-      return style
-    },
-    target
-  )
+  for (const [name, value] of Object.entries(attrs)) {
+    const lcname = name.toLowerCase()
+    const styler = styleFunctions[lcname]
+      || fail(`Invalid style: ${lcname}`)
+    styler(target, value as ModifierValue)
+  }
+  return target
 }
-

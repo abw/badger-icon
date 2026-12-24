@@ -11,6 +11,17 @@ svg.icon {
     fill-opacity: 0;
     animation: fill-in var(--fill-time) linear forwards;
   }
+  // Show the end result right away if the user prefers reduced motion
+  @media (prefers-reduced-motion: reduce) {
+    &.draw {
+      animation: none;
+      stroke-dashoffset: 0;
+    }
+    &.fill-in {
+      animation: none;
+      fill-opacity: 1;
+    }
+  }
   @keyframes draw {
     to {
       stroke-dashoffset: 0;
@@ -33,6 +44,11 @@ svg.icon {
   text-align: center;
   & > * {
     grid-area: 1/1;
+  }
+}
+svg.icon, .icons {
+  &.fixed-width {
+    width: var(--icon-fixed-width, 1em);
   }
 }
 .flex.baseline svg.icon {

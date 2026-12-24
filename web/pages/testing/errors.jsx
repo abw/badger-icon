@@ -13,7 +13,7 @@ const Testing = () => {
       </p>
       <div className="flex start">
         <div className="flex column middle gap-1 surface-5 border shadow pad-4">
-          <Icon name={icon} className="x3"/>
+          <Icon name={icon} className="x3" fallback={false}/>
           <div className="smaller">{icon}</div>
         </div>
       </div>

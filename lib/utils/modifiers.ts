@@ -1,35 +1,52 @@
 import { fail, isString } from '@abw/badger-utils'
+import { splitAttr } from './attrs.js'
+import { splitUnbracketed } from './functions.js'
 import { styleFunctions } from './styles.js'
-import { transformFunctions, nullTransform } from './transform.js'
-import { nullStyle } from './styles.js'
+import { nullTransform, transformFunctions } from './transform.js'
 import { SPLIT_DASH } from '../constants.js'
-import { PropsObject, TransformObject } from '../types.js'
+import type { PropsObject, StyleProps, TransformObject } from '../types.js'
 
-export function applyModifiers(
-  icon: PropsObject,
-  modifiers: string | string[]
-) {
-  const mods = isString(modifiers)
-    ? (modifiers as string).split(SPLIT_DASH)
-    : modifiers as string[]
-
-  return mods.forEach(
-    modifier => {
-      const [name, value=true] = modifier.split(/[:=]/)
-      const lcname = name.toLowerCase()
-      // console.log(`processing modifier: ${modifier} = [${lcname}]=[${value}]`)
-      const styler = styleFunctions[lcname]
-      if (styler) {
-        styler(icon.style ||= { ...nullStyle }, value)
-        return
-      }
-      const transformer = transformFunctions[lcname]
-        || fail(`Invalid style or transform: ${lcname}`)
-      transformer(
-        (icon.transform ||= { ...nullTransform }) as TransformObject,
-        value
-      )
-    },
-  )
+export type Modifiable = PropsObject & {
+  style?: unknown,        // must be an object if it's defined
+  transform?: unknown,    // must be a TransformObject if it's defined
 }
 
+/**
+ * Apply style and transform modifiers, updating the `style` and `transform`
+ * of the `target`.  The modifiers can be an array or a string in which they're
+ * separated by dashes.
+ * @example
+ * applyModifiers({ }, 'fill=red-right')
+ *   // target is now {
+ *   //   style: { fill: 'red' },
+ *   //   transform: { ...nullTransform, rotate: 90 }
+ *   // }
+ */
+
+export function applyModifiers(
+  target: Modifiable,
+  modifiers: string | string[]
+): void {
+  const mods = isString(modifiers)
+    ? splitUnbracketed(modifiers, SPLIT_DASH)
+    : modifiers
+
+  for (const modifier of mods.filter( mod => mod.length )) {
+    const [name, value] = splitAttr(modifier)
+    const lcname = name.toLowerCase()
+    const styler = styleFunctions[lcname]
+    if (styler) {
+      styler(
+        (target.style ||= { }) as StyleProps,
+        value
+      )
+      continue
+    }
+    const transformer = transformFunctions[lcname]
+      || fail(`Invalid style or transform: ${lcname}`)
+    transformer(
+      (target.transform ||= { ...nullTransform }) as TransformObject,
+      value
+    )
+  }
+}

@@ -1,55 +1,68 @@
 import { fail, hasValue, isArray, isObject, isString } from '@abw/badger-utils'
-import { joinClasses } from './classes'
-import { applyModifiers } from './modifiers'
-import { iconBodyGenerators } from './generators'
-import { splitIconName } from './resolve'
-import { DEFAULT_ICON_WIDTH, DEFAULT_ICON_HEIGHT, FILL, ARRAY } from '../constants'
-import { IconDefaults, IconBody, IconProps, PropsObject, IconSource } from '../types'
+import { joinClasses } from './classes.js'
+import { applyModifiers } from './modifiers.js'
+import { iconBodyGenerators } from './generators.js'
+import { iconPresentation } from './presentation.js'
+import { splitIconName } from './split.js'
+import { ARRAY, PATH, RECT, SVG } from '../constants.js'
+import type { IconBody, IconData, IconSource, IconStyle, PropsObject } from '../types.js'
 
-export const iconDefaults: IconDefaults = {
-  width:  DEFAULT_ICON_WIDTH,
-  height: DEFAULT_ICON_HEIGHT,
-  type:   FILL
-}
+// Properties in the definition of an icon that are for the icon as a whole...
+const VIEWBOX_PROPS = ['minx', 'miny', 'width', 'height']
+const ICON_PROPS    = [...VIEWBOX_PROPS, 'type', 'style', 'className', 'transform']
+
+// ...unless the definition is for a single `element`, in which case the style,
+// etc., belong to that element.  A `rect` also has its own width and height.
+const ELEMENT_PROPS = [...VIEWBOX_PROPS, 'type']
+const RECT_PROPS    = ['minx', 'miny', 'type']
+
+const iconProps = (data: PropsObject) =>
+  data.element
+    ? data.element === RECT
+      ? RECT_PROPS
+      : ELEMENT_PROPS
+    : ICON_PROPS
 
 /**
- * Expands the `icon` body `data` by calling {@link iconBodyType()} and assigns
+ * Expands the `data` for an icon by calling {@link iconBodyType()} and assigns
  * the returned value to `icon.body`.  The `data` can be a string, object or
- * array.  If `data` is an object containing a `body` property then that
- * is passed to {@link iconBodyType()} and any remaining properties are assigned
- * to the `icon`.
+ * array.  If `data` is an object then any properties that relate to the icon as
+ * a whole (e.g. `width`, `height`, `type`, `style`) are assigned to the `icon`.
+ * @example
+ * iconBody({ }, { path: 'M1,2L3,4', type: 'line', width: 24 })
+ *   // => {
+ *   //   type: 'line',
+ *   //   width: 24,
+ *   //   body: { element: 'path', d: 'M1,2L3,4' }
+ *   // }
  */
 
-export const iconBody = (
-  icon: IconProps,
+export function iconBody<Icon extends IconData>(
+  icon: Icon,
   data: IconSource,
-): IconProps => {
-  if (isObject(data) && (data as PropsObject).body) {
-    // If the body is specified as an object with its own 'body' property
-    // then we assume that the 'body' is used to generate the body and any
-    // other properties should be added to the icon, e.g.
-    // { body: 'circle:10 20 30', width: 120, height: 120 }
-    const { body, ...rest } = data as PropsObject
-    // const body: PropsObject = { ...data as PropsObject }
-    icon.body = iconBodyType(body as IconSource)
-    Object.assign(icon, rest)
-    //
-  }
-  else {
-    // There may be a type, width and/or height in the data
+): Icon {
+  if (! isObject(data)) {
     icon.body = iconBodyType(data)
-    if (isObject(data)) {
-      if ((data as PropsObject).type) {
-        icon.type = (data as PropsObject).type as string
-      }
-      if ((data as PropsObject).width) {
-        icon.width = (data as PropsObject).width as number
-      }
-      if ((data as PropsObject).height) {
-        icon.height = (data as PropsObject).height as number
-      }
-    }
+    return icon
   }
+
+  const { body, ...props } = data as PropsObject
+
+  if (body) {
+    // If the object has its own 'body' property then all the other properties
+    // are for the icon, e.g. { body: 'circle:10 20 30', width: 120 }
+    icon.body = iconBodyType(body as IconSource)
+    return Object.assign(icon, props)
+  }
+
+  // Otherwise we move the properties for the icon and the rest are the body
+  for (const name of iconProps(props)) {
+    if (props[name] !== undefined) {
+      Object.assign(icon, { [name]: props[name] })
+    }
+    delete props[name]
+  }
+  icon.body = iconObjectBody(props)
   return icon
 }
 
@@ -60,7 +73,7 @@ export const iconBody = (
  *   // { element: 'circle', cx: 10, cy: 20, r: 30 }
  * iconBodyType({ circle: '10 20 30' })
  *   // { element: 'circle', cx: 10, cy: 20, r: 30 }
- * iconBodyType([ 'circle:10 20 30', { rect: '1 2 3 4 } ])
+ * iconBodyType([ 'circle:10 20 30', { rect: '1 2 3 4' } ])
  *   // {
  *   //   element: 'array',
  *   //   items: [
@@ -74,17 +87,15 @@ export const iconBodyType = (
   data: IconSource,
 ): IconBody => {
   if (isString(data)) {
-    return iconStringBody(data as string)
+    return iconStringBody(data)
   }
-  else if (isObject(data)) {
-    return iconObjectBody(data as PropsObject)
-  }
-  else if (isArray(data)) {
+  if (isArray(data)) {
     return iconArrayBody(data as IconSource[])
   }
-  else {
-    fail(`Cannot parse icon data: ${data}`)
+  if (isObject(data)) {
+    return iconObjectBody(data as PropsObject)
   }
+  fail(`Cannot parse icon data: ${data}`)
 }
 
 /**
@@ -92,6 +103,9 @@ export const iconBodyType = (
  * starts with `<` following any optional whitespace), a `type:data` string
  * providing the data for a particular source type, or a string without any
  * `type:` prefix which is assumed to be path data.
+ *
+ * The `type` can include modifiers and classes.  If the data is path data (i.e.
+ * it starts with an `M`) then the element name can be omitted.
  * @example
  * iconStringBody('<line ...>')
  *   // => { element: 'svg', svg: '<line ...>' }
@@ -99,6 +113,8 @@ export const iconBodyType = (
  *   // => { element: 'circle', cx: 10, cy: 20, r: 30 }
  * iconStringBody('M1,2L3,4')
  *   // => { element: 'path', d: 'M1,2L3,4' }
+ * iconStringBody('fill:M1,2L3,4')
+ *   // => { element: 'path', d: 'M1,2L3,4', style: { fill: 'currentColor' } }
  */
 
 export function iconStringBody(
@@ -106,112 +122,120 @@ export function iconStringBody(
 ): IconBody {
   if (string.match(/^\s*</)) {
     // A string is raw SVG if the first non-whitespace character is <
-    // console.log(`found SVG string: ${data}`)
     return {
-      element: 'svg',
-      svg: string.replace(/^\s*/, '')
+      element: SVG,
+      svg: string.trimStart()
     }
   }
 
-  const match = string.match(/^(.*?):(.*)/)
-  if (match) {
-    const [ , prefix, data] = match
-    const { dashes, classes } = splitIconName(prefix)
-    const element = dashes.shift()
-
-    const generator = iconBodyGenerators[element as string]
-      || fail(`Invalid icon data element: ${element}`)
-
-    const body: IconBody = generator(data)
-
-    // add any dotted classes
-    if (classes.length) {
-      body.className = joinClasses(classes)
+  const match = string.match(/^(.*?):(.*)/s)
+  if (! match) {
+    // without a prefix we assume it's path data
+    return {
+      element: PATH,
+      d: string
     }
-
-    // apply dashes to set style / transforms
-    if (dashes.length) {
-      applyModifiers(body, dashes)
-    }
-
-    return body
   }
 
-  // otherwise we assume it's path data
-  // const parts = expandPath(data)
-  return {
-    element: 'path',
-    d: string
+  const [ , prefix, data] = match
+  const { dashes, classes } = splitIconName(prefix)
+
+  // NOTE: 'line' is both an element and a type, so 'line:10 20 30 40' is a line
+  // element, but 'line:M10,20L30,40' is a path with the line type applied
+  const isTypedPath = dashes[0] !== PATH && data.match(/^\s*m/i)
+  const element     = isTypedPath ? PATH : dashes[0]
+  const modifiers   = isTypedPath ? dashes : dashes.slice(1)
+  const generator   = iconBodyGenerators[element]
+    || fail(`Invalid icon data element: ${element}`)
+  const body        = generator(data)
+
+  if (classes.length) {
+    body.className = joinClasses(classes)
   }
+  applyModifiers(body, modifiers)
+
+  return body
 }
 
 /**
  * Expand an icon body specified as an object.  If the object contains an
  * `element` property then it is assumed that it's already expanded and a
  * copy of the object is returned.  Otherwise we look for a property matching
- * a body generator function.
+ * a body generator function.  Either can have style `modifiers`.
  * @example
  * iconObjectBody({ element: 'circle', cx: 10, cy: 20, r: 30 })
  *   // => { element: 'circle', cx: 10, cy: 20, r: 30 }
  * iconObjectBody({ circle: '10 20 30' })
  *   // => { element: 'circle', cx: 10, cy: 20, r: 30 }
+ * iconObjectBody({ circle: '10 20 30', modifiers: 'fill=red' })
+ *   // => { element: 'circle', cx: 10, cy: 20, r: 30, style: { fill: 'red' } }
  */
 
 export function iconObjectBody(
-  object: PropsObject,
+  { modifiers, ...object }: PropsObject,
 ): IconBody {
-  const body: PropsObject = { ...object }
-  if (body.element) {
-    // the data is already be an expanded object with an element property
-    return body
+  const body = object.element
+    ? object as IconBody
+    : generateObjectBody(object)
+
+  if (! iconBodyGenerators[body.element]) {
+    fail(`Invalid icon data element: ${body.element}`)
   }
 
-  // look to see if there's a path, polygon, polyline or other property that
-  // corresponds to a generator function
-  for (const [key, generator] of Object.entries(iconBodyGenerators)) {
-    const value = body[key]
-    if (hasValue(value)) {
-      // if there is then have the generator function generate the body
-      const generated = generator(value as string)
-      if (body.modifiers) {
-        applyModifiers(generated, body.modifiers as string)
-      }
-      return generated
-    }
+  if (modifiers) {
+    Object.assign(
+      body,
+      iconPresentation({
+        styles:    [body.style as IconStyle | undefined],
+        modifiers: modifiers as string | string[]
+      })
+    )
   }
+  return body
+}
 
-  fail(`Cannot parse icon data: ${JSON.stringify(object)}`)
+// Look for a path, polygon, polyline or other property that corresponds to a
+// generator function and use it to generate the body.  Any other properties
+// (e.g. style) are added to it.
+function generateObjectBody(object: PropsObject): IconBody {
+  const element = Object.keys(iconBodyGenerators).find(
+    name => hasValue(object[name])
+  ) || fail(`Cannot parse icon data: ${JSON.stringify(object)}`)
+
+  const { [element]: data, type, ...props } = object
+  const body = element === ARRAY
+    ? iconArrayBody(data as IconSource[])
+    : iconBodyGenerators[element](data as string)
+
+  return { ...props, ...body }
 }
 
 /**
  * Expand an icon body specified as an array.  Each of the items in the
- * array can be a string, object or array.
+ * array can be a string, object or array.  Nested arrays are flattened.
  * @example
  * iconArrayBody([ 'circle:10 20 30', 'rect:0 0 100 100' ])
- *   // => [
- *   //  { element: 'circle', cx: 10, cy: 20, r: 30 }
- *   //  { element: 'rect', x: 0, y: 0, width: 100, height: 100 }
- *   // ]
+ *   // => {
+ *   //   element: 'array',
+ *   //   items: [
+ *   //     { element: 'circle', cx: 10, cy: 20, r: 30 }
+ *   //     { element: 'rect', x: 0, y: 0, width: 100, height: 100 }
+ *   //   ]
+ *   // }
  */
 
 export function iconArrayBody(
-  array: IconSource[]
+  array: readonly IconSource[]
 ): IconBody {
   return {
     element: ARRAY,
-    // NOTE: we expand out any nested arrays
     items: array.flatMap(
       item => {
         const body = iconBodyType(item)
-        return body.element === ARRAY
-          ? body.items
+        return isArray(item)
+          ? body.items as IconBody[]
           : body
       }
     )
-    /* Old nested array version
-    items: array.map(
-      item => iconBodyType(item)
-    )
-    */
   }
 }

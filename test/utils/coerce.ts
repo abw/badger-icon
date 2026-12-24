@@ -13,7 +13,7 @@ test(
 test(
   'asFloat(string)',
   () => expect(
-    asFloat("1.23")
+    asFloat('1.23')
   ).toBe(
     1.23
   )
@@ -31,7 +31,7 @@ test(
 test(
   'asInt(string)',
   () => expect(
-    asInt("123")
+    asInt('123')
   ).toBe(
     123
   )

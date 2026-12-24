@@ -1,17 +1,30 @@
 {
-  "include": ["lib/**/*"],
   "compilerOptions": {
-    "strict": true,
-    // "allowJs": true,
-    "declaration": true,
-    "jsx": "react-jsx",
+    "paths": {
+      "@/lib/*":        ["./lib/*"],
+      "@/web/*":        ["./web/*"],
+      "@/examples/*":   ["./web/examples/*"],
+      "@/site/*":       ["./web/site/*"],
+      "@/svg/*":        ["./web/svg/*"],
+      "@/ui/*":         ["./web/ui/*"]
+    },
     "target": "ES2020",
-    "module": "ES2022",
-    "emitDeclarationOnly": true,
-    "outDir": "dist",
-    "sourceMap": true,
-    "sourceRoot": "dist",
-    "declarationMap": true,
-    "moduleResolution": "node",
-  }
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": [],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "skipLibCheck": true,
+    "noEmit": true,
+
+    /* Linting */
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": ["lib", "test"]
 }

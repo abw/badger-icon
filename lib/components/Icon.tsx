@@ -1,51 +1,66 @@
 import Library      from '../Library.js'
-import SVGIcon      from '../SVG/Icon.jsx'
-import { Themed }   from '../Theme'
-import { IconLibrary, SVGIconProps } from '../types.js'
-import { resolveIconData, prepareIconProps, classes, splitSpace } from '../utils/index.js'
-import { fail, isString } from '@abw/badger-utils'
-
-// TODO: fixedWidth
-export type IconComponentProps = {
-  name?: string,
-  iconsClass?: string,
-  library?: IconLibrary,
-  className?: string,
-}
+import SVGIcon      from '../SVG/Icon.js'
+import { Themed }   from '../Theme.js'
+import { fail }     from '@abw/badger-utils'
+import { FIXED_WIDTH } from '../constants.js'
+import {
+  accessibleProps, classes, prepareIconProps, resolveIcon, splitSpace, withFallback
+} from '../utils/index.js'
+import type { IconProps } from '../types.js'
 
 export const Icon = ({
   name,
   iconsClass='icons',
   library=Library,
+  fallback,
   ...props
-}: IconComponentProps ) => {
-  if (! name) {
-    return <SVGIcon {...prepareIconProps(props) as SVGIconProps} />
+}: IconProps) => {
+  const names = splitSpace(name)
+
+  if (! names.length) {
+    const icon = withFallback(
+      () => props.path || props.body
+        ? prepareIconProps(props)
+        : fail('Badger Icon requires a name, path or body'),
+      { fallback, library, props }
+    )
+    return <SVGIcon {...icon}/>
   }
-  try {
-    const names = splitSpace(name)
-    return names.length === 1
-      ? <SVGIcon
-          {...props as SVGIconProps}
-          {...resolveIconData(name, library, props) as SVGIconProps}
-        />
-      : <div className={classes(iconsClass, props.className)}>
-          { names.map(
-            name =>
-              <SVGIcon
-                key={name}
-                {...props as SVGIconProps}
-                {...resolveIconData(name, library, props) as SVGIconProps}
-              />
-          )}
-        </div>
-  }
-  catch(e) {
-    const message = isString(e)
-      ? e as string
-      : (e as Error).message
-    fail(`Badger Icon failed to render icon "${name}". ${message}`)
-  }
+
+  // If there are multiple icons then it's the element around them that has the
+  // title, etc., and not the individual icons
+  const {
+    title,
+    'aria-label': label,
+    'aria-labelledby': labelledBy,
+    ...partProps
+  } = props
+  const iconProps = names.length === 1
+    ? props
+    : partProps
+
+  const icons = names.map(
+    name => withFallback(
+      () => resolveIcon(name, library, iconProps),
+      { name, fallback, library, props: iconProps }
+    )
+  )
+
+  return icons.length === 1
+    ? <SVGIcon {...icons[0]}/>
+    : <div
+        className={classes(iconsClass, props.className, { [FIXED_WIDTH]: props.fixedWidth })}
+        title={title}
+        {...accessibleProps({ title, label, labelledBy })}
+      >
+        { icons.map(
+          (icon, n) =>
+            <SVGIcon
+              key={n}
+              {...icon}
+            />
+        )}
+      </div>
 }
 
 export default Themed(Icon, 'Icon')

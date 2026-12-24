@@ -1,40 +1,76 @@
-import { hasValue, isObject, isString } from '@abw/badger-utils'
-import { parseAttrs } from './attrs'
-import { Nothing, PropsObject } from '../types'
+import { isObject, isString } from '@abw/badger-utils'
+import { parseAttrs } from './attrs.js'
+import type { CSSProperties, SVGProps } from 'react'
+import type { IconStyle, Nothing, PropsObject, StyleProps } from '../types.js'
 
-// Convert SVG style props, e.g. fill-rule:evenodd, into the React
-// equivalent, e.g. fillRule
-export const reactifty = (props: PropsObject | string | Nothing) =>
+/**
+ * Convert the name of an SVG attribute or CSS property into the React
+ * equivalent.  CSS variables, data and aria attributes are left unchanged.
+ * @example
+ * reactifyName('fill-rule')      // => 'fillRule'
+ * reactifyName('class')          // => 'className'
+ * reactifyName('--draw-length')  // => '--draw-length'
+ */
+
+export const reactifyName = (name: string): string => {
+  if (name === 'class') {
+    return 'className'
+  }
+  return name.match(/^(--|data-|aria-)/)
+    ? name
+    : name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase())
+}
+
+/**
+ * Convert the names of all properties in an object.  Anything that isn't an
+ * object is returned unchanged.
+ */
+
+export const reactify = <T extends object | string | Nothing>(props: T) =>
   isObject(props)
-    ? Object.entries(props as object).reduce(
-      (props, [key, value]) => {
-        props[key.replace(/(?!-)-./g, x => x[1].toUpperCase())] = value
-        return props
-      },
-      { } as PropsObject
+    ? Object.fromEntries(
+      Object.entries(props).map(
+        ([name, value]) => [reactifyName(name), value]
+      )
     )
     : props
 
-export const reactiftyString = (string: string) =>
-  hasValue(string)
-    ? reactifty( parseAttrs(string) )
-    : null
+/**
+ * Convert a style specified as a string or object to an object with React
+ * property names.
+ * @example
+ * reactifyStyle('fill:red;stroke-width:2')
+ *   // => { fill: 'red', strokeWidth: '2' }
+ */
 
-export const reactProps = ({
+export const reactifyStyle = (style: IconStyle | Nothing) =>
+  reactify(
+    isString(style)
+      ? parseAttrs(style)
+      : { ...style }
+  ) as CSSProperties & StyleProps
+
+/**
+ * Convert properties for an SVG element so they can be passed to React.
+ */
+
+export function reactProps<E extends SVGElement>({
   style,
-  className,
   ...props
-}: PropsObject) => ({
-  style: isString(style)
-    ? reactiftyString(style as string)
-    : reactifty(style as PropsObject | string | Nothing),
-  className,
-  ...props
-})
-
-/*: {
-  style: string | PropsObject,
-  className: string,
-  [key: string]: PropsObject | string
+}: PropsObject): SVGProps<E> {
+  return {
+    style: style
+      ? reactifyStyle(style as IconStyle)
+      : undefined,
+    ...reactify(props)
+  }
 }
-*/
+
+/** @deprecated This was a typo, use {@link reactify} */
+export const reactifty = reactify
+
+/** @deprecated Use {@link reactifyStyle} */
+export const reactiftyString = (string: string | Nothing) =>
+  string
+    ? reactifyStyle(string)
+    : null

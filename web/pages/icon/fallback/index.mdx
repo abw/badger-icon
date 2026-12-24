@@ -1,0 +1,23 @@
+import Fallback    from './_examples/Fallback.jsx'
+import FallbackSrc from './_examples/Fallback.jsx?raw'
+import { Example, Link } from '@abw/badger-website'
+
+# Icon
+
+## `fallback`
+
+If an icon can't be rendered, because the name or a modifier is invalid, then
+an error is logged to the console and the `missing` icon is displayed in its
+place.  You can define your own `missing` icon in the icon library, or use the
+`fallback` property to specify the name of a different icon.
+
+Set it to `false` to have an error thrown instead.  To change it for all icons,
+add it to the `Icon` properties in the
+<Link to="/library/integration" text="theme provider"/>.
+
+<Example
+  Component={Fallback}
+  code={FallbackSrc}
+  undent={4}
+  expand
+/>

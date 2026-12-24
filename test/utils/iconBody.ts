@@ -145,16 +145,16 @@ test(
         },
         {
           element: 'circle',
-          cx: "10",
-          cy: "20",
-          r: "30"
+          cx: '10',
+          cy: '20',
+          r: '30'
         },
         {
           element: 'rect',
-          x: "1",
-          y: "2",
-          width: "3",
-          height: "4"
+          x: '1',
+          y: '2',
+          width: '3',
+          height: '4'
         },
       ]
     }

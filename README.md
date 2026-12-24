@@ -10,7 +10,7 @@ as `arrow-right` will rotate it through 90 degrees to point to the right.
 Similarly, `arrow-thick` will increase the stroke width and `arrow-thin` will
 reduce it.
 
-See the [website](https://abw.github.io/badger-icon) for full documentation
+See the [website](https://badgerpower.com/badger-icon/) for full documentation
 and examples.
 
 ## Getting Started
@@ -61,10 +61,28 @@ To run the development server.
 $ pnpm dev
 ```
 
+This runs on `http://localhost:3013/badger-icon` by default.  To use https you
+need a local certificate, which can be created using
+[mkcert](https://github.com/FiloSottile/mkcert).  The server then runs on
+`https://badger-icon.local.wardley.org:3013/badger-icon`.
+
+```bash
+$ mkdir -p etc/certs && cd etc/certs
+$ mkcert badger-icon.local.wardley.org
+```
+
 To run the tests.
 
 ```bash
-$ pnpm test
+$ pnpm test         # run once
+$ pnpm test:watch   # watch for changes
+$ pnpm test:ui      # vitest UI with coverage
+```
+
+To check the types.
+
+```bash
+$ pnpm typecheck
 ```
 
 To build for production.
@@ -79,7 +97,7 @@ To build just the library code for production.
 $ pnpm build:lib
 ```
 
-To build just the the documentation.
+To build just the documentation.
 
 ```bash
 $ pnpm build:docs

@@ -1,4 +1,5 @@
-import { IconSource, IconLibrary, IconSources } from './types'
+import { DEFAULT_ICON_HEIGHT, DEFAULT_ICON_WIDTH, LINE } from './constants.js'
+import type { IconSource, IconLibrary, IconSources } from './types.js'
 
 export const ICON_SOURCES = {
   alpha:'M102,448L256,64L410,448 M152,333L360,333',
@@ -86,6 +87,11 @@ export const ICON_SOURCES = {
   ],
   login:'M192,128L320,256L192,384M304,256L64,256M320,64L448,64L448,448L320,448',
   logout:'M320,128L448,256L320,384M432,256L192,256M192,448L64,448L64,64L192,64',
+  // shown in place of an icon that can't be rendered
+  missing:[
+    'rect:32 32 448 448 45 45',
+    'M160,160C160,126 197,80 255,80C314,80 336,128 336,160C336,236 255,235 255,320 M255,416L256,416'
+  ],
   minus:'M96,256L416,256',
   mobile:[
     'rect:128 48 256 416 32 32',
@@ -130,15 +136,15 @@ export const ICON_SOURCES = {
 
 export const Library: IconLibrary = {
   defaults: {
-    width: 512,
-    height: 512,
-    type: 'line',
+    width: DEFAULT_ICON_WIDTH,
+    height: DEFAULT_ICON_HEIGHT,
+    type: LINE,
   },
   icons: ICON_SOURCES
 }
 
 export type IconKey = keyof typeof ICON_SOURCES
-export type IconName = IconKey | `${IconKey}-${string}` | `${IconKey}.${string}`
+export type IconName = IconKey | `${IconKey}-${string}` | `${IconKey}.${string}` | `${IconKey}?${string}`
 
 /**
  * Add a named icon to the icon library.
