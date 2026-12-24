@@ -1,8 +1,8 @@
-const n=`## using npm
+var e=`## using npm
 $ npm add @abw/badger-icon
 
 ## using yarn
 $ yarn add @abw/badger-icon
 
 ## using pnpm
-$ pnpm add @abw/badger-icon`;export{n as default};
+$ pnpm add @abw/badger-icon`;export{e as default};

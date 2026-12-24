@@ -1,0 +1,1 @@
+var e=`import { Icon } from '@abw/badger-icon'`;export{e as default};
